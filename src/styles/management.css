@@ -17,6 +17,9 @@
 .management label.management-checkbox { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .management-checkbox input { width: 18px; min-height: 18px; accent-color: var(--orange); }
 .management-editor { padding: 18px; margin: 20px 0; background: var(--surface-soft); border: 1px solid var(--control-border); border-radius: 14px; }
+.management-editor .management-form-grid { margin: 14px 0 0; }
+.management-editor > .management-primary { margin-top: 14px; }
+.management-filter-actions { margin: 0 0 20px; }
 .management-table-wrap { width: 100%; overflow-x: auto; }
 .management table { width: 100%; border-collapse: collapse; color: var(--ink); text-align: left; font-size: 13px; }
 .management th { padding: 12px; color: var(--muted); font-size: 11px; white-space: nowrap; border-bottom: 1px solid var(--control-border); }

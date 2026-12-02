@@ -4,8 +4,22 @@ import { cancelManagedReservation, consumeReservation, listReservations, reserva
 import { ListFeedback, Pagination } from './ManagementControls'
 import { message, queryFromForm, useManagementList } from './managementState'
 
+import { nextMeal } from './nextMeal'
+
+function upcomingFilters() {
+  const { date, mealType } = nextMeal()
+  return new URLSearchParams({ from: date, to: date, mealType }).toString()
+}
+
 export function ManagedReservations() {
-  const [filters, setFilters] = useState('')
+  const [filters, setFilters] = useState(upcomingFilters)
+  const [formRevision, setFormRevision] = useState(0)
+  const applied = new URLSearchParams(filters)
+  const applyPreset = (query: string) => {
+    setFilters(query)
+    setPage(1)
+    setFormRevision((revision) => revision + 1)
+  }
   const [page, setPage] = useState(1)
   const [busy, setBusy] = useState<string | null>(null)
   const [feedback, setFeedback] = useState('')
@@ -22,13 +36,24 @@ export function ManagedReservations() {
   }
   return <section className="management-panel">
     <div className="management-heading"><div><h2>Reservas do restaurante</h2><p>Consulte as refeições e registre o consumo das reservas confirmadas para hoje.</p></div><button type="button" onClick={reload} disabled={loading}>Atualizar</button></div>
-    <form className="management-filters" onSubmit={(event) => { event.preventDefault(); setFilters(queryFromForm(event.currentTarget)); setPage(1) }}>
-      <label>Nome do usuário<input name="name" maxLength={200} placeholder="Buscar pelo nome" /></label>
-      <label>Matrícula<input name="registration" maxLength={20} placeholder="Número da matrícula" /></label>
-      <label>Data inicial<input type="date" name="from" /></label><label>Data final<input type="date" name="to" /></label>
-      <label>Refeição<select name="mealType"><option value="">Todas</option><option value="Lunch">Almoço</option><option value="Dinner">Jantar</option></select></label>
-      <label>Estado da reserva<select name="status"><option value="">Todos</option>{Object.entries(reservationStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <button className="management-primary" type="submit">Filtrar reservas</button><button type="reset" onClick={() => { setFilters(''); setPage(1) }}>Limpar</button>
+    <form onSubmit={(event) => {
+      event.preventDefault()
+      setFilters(queryFromForm(event.currentTarget))
+      setPage(1)
+    }}>
+      <div key={formRevision} className="management-filters">
+        <label>Data inicial<input type="date" name="from" defaultValue={applied.get('from') ?? ''} /></label>
+        <label>Data final<input type="date" name="to" defaultValue={applied.get('to') ?? ''} /></label>
+        <label>Refeição<select name="mealType" defaultValue={applied.get('mealType') ?? ''}><option value="">Todas</option><option value="Lunch">Almoço</option><option value="Dinner">Jantar</option></select></label>
+        <label>Estado da reserva<select name="status" defaultValue={applied.get('status') ?? ''}><option value="">Todos</option>{Object.entries(reservationStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label>Nome do usuário<input name="name" maxLength={200} placeholder="Buscar pelo nome" defaultValue={applied.get('name') ?? ''} /></label>
+        <label>Matrícula<input name="registration" maxLength={20} placeholder="Número da matrícula" defaultValue={applied.get('registration') ?? ''} /></label>
+      </div>
+      <div className="management-actions management-filter-actions">
+        <button className="management-primary" type="submit">Aplicar filtros</button>
+        <button type="button" onClick={() => applyPreset(upcomingFilters())}>Próxima refeição</button>
+        <button type="button" onClick={() => applyPreset('')}>Limpar filtros</button>
+      </div>
     </form>
     {feedback && <p className="management-notice" role="status">{feedback}</p>}
     <ListFeedback loading={loading} error={error} empty={!data.items.length} retry={reload} />
